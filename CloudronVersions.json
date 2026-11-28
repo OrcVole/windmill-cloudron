@@ -981,6 +981,63 @@
             "creationDate": "Sat, 14 Nov 2026 23:09:37 GMT",
             "ts": 1794697777000,
             "publishState": "published"
+        },
+        "1.4.5": {
+            "manifest": {
+                "id": "io.github.orcvole.windmill",
+                "title": "Windmill",
+                "author": "OrcVole",
+                "tagline": "Turn scripts into workflows, schedules, webhooks and UIs",
+                "description": "<upstream>1.888.0</upstream>\n\n## Windmill\n\nWindmill is an open-source developer platform and workflow engine. Turn scripts in\n**Python, TypeScript, Go, Bash and SQL** into shareable webhooks, scheduled jobs, multi-step\nflows, and auto-generated internal UIs — with a fast editor, a job queue, secrets/variables,\napproval steps and granular permissions, all backed by PostgreSQL.\n\n**Unofficial community package** — maintained by its packager, **not affiliated with, endorsed by, or\nsupported by Windmill Labs**. It runs the official Windmill Community Edition binary, unmodified, and\nis scoped as a **single-node, small-team** deployment (the server and worker processes co-located in\none container, workers scaled by memory) — not a replacement for a horizontally-scaled, multi-node\nWindmill.\n\nThis package runs the official **Windmill Community Edition** binary, unmodified, in a single\nCloudron container:\n\n- **Server + workers** — a dedicated API/UI server process plus one or more worker processes (the same split Windmill runs in production), co-located in the one container and fronted by nginx. The worker count scales with the memory you give the app.\n- **Bundled PostgreSQL** — Windmill needs superuser-grade database privileges (it creates roles\n  with `BYPASSRLS` and the `uuid-ossp` extension), so the package ships its own PostgreSQL 16 with\n  all data under `/app/data`, captured by Cloudron's backups. (The shared `postgresql` addon cannot\n  grant those privileges.)\n- **Outgoing email** via the Cloudron mail addon.\n- **App-native login** (Windmill's own users), optional Cloudron SSO not required.\n\n### Languages and runtimes included\n\nPython (via uv), TypeScript (Bun; Deno for existing scripts, deprecated), Go, Bash and SQL run out of the box. Dependency caches\npersist under `/app/data`.\n\n### Security posture (read this)\n\nCloudron runs the container **unprivileged with a read-only root filesystem**, so Windmill's\nnsjail / PID-namespace sandboxing and Docker-in-Docker container steps are **not** available.\nNative jobs (Python/TS/Go/Bash/SQL) run within the app's own trust boundary. This is the normal\nsingle-tenant, **trusted-author** self-host posture — it is **not** suitable for executing\nuntrusted or multi-tenant code.\n\nEnterprise-only features of Windmill are not enabled.\n",
+                "changelog": "- Cloudron 10.2.0 refuses requests over 100 MiB for this app.\n- API tokens made before this update keep their rights, workspace admin included. In testing, the one change was\n  that a leftover superadmin flag was removed from a token whose owner is not a superadmin.\n- Known problem, also in 1.4.4: DuckDB jobs fail.\n- Upstream Windmill 1.875.0 to 1.888.0. Access-control and secrets fixes as written in upstream's notes: a folder or user with a longer name is no longer treated as writable (#12450); session editor rights are judged in the session's workspace (#12462); access checks are enforced on cancel_persistent and flow_dependencies (#12551); definer function search_path is pinned and SQL contextual variables are checked (#12640); datatable() arguments are bound as literals (#12638); request bodies are read as plain JSON and cancel reasons kept literal (#12646); app dependency relock is scoped to the job's workspace (#12644); AI agent tools receive only the inputs in their schema (#12642); run scope is checked on what a schedule or trigger save names (#12618); the MCP OAuth client routes require a session (#12647) and each MCP call is held to its own token, workspace and route (#12709); the client address is taken from trusted proxies only (#12677, #12685); instance settings reads redact secrets unless explicitly revealed (#12682); the read-only token flag applies to HTTP route calls (#12690); a token loses superadmin when its owner does (#12692); return addresses on the webhook and CLI sign-in pages are validated (#12719).\n- Changed behaviour: new API tokens carry no workspace admin or superadmin rights unless you ask for them when creating the token (#12695), so check any script that creates tokens; CLI login tokens last 30 days (#12621); a cancelled or timed-out job now sends SIGINT/SIGTERM to its whole process group (#12522). Two-factor authentication for password sign-in is new and optional (#12620); upstream's requirement setting (#12704) is Enterprise only. Windmill trusts only loopback proxies unless `TRUSTED_PROXIES` is set, and this package does not set it, so recorded client addresses are the platform proxy's.\n- Thirteen database migrations run on the first start. They add tables and columns (shared AI sessions, GitHub App repository approvals, autoscaling records, hidden recent-run items, two-factor fields, audit client address and user agent, token allowed addresses and admin flag, a token index and a token risk view), pin and restrict the database's definer functions, and remove the superadmin flag from tokens whose owner is no longer a superadmin. Take a Cloudron backup before updating.\n",
+                "icon": "file://logo.png",
+                "version": "1.4.5",
+                "upstreamVersion": "1.888.0",
+                "tags": [
+                    "automation",
+                    "workflow",
+                    "developer",
+                    "scripts"
+                ],
+                "healthCheckPath": "/health",
+                "httpPort": 8000,
+                "addons": {
+                    "localstorage": {},
+                    "sendmail": {
+                        "supportsDisplayName": true
+                    }
+                },
+                "persistentDirs": [
+                    "/app/pgdata"
+                ],
+                "backupCommand": "/app/code/backup.sh",
+                "restoreCommand": "/app/code/restore.sh",
+                "manifestVersion": 2,
+                "memoryLimit": 3221225472,
+                "configurePath": "/",
+                "optionalSso": true,
+                "postInstallMessage": "### Windmill is installed 🎉\n\n**First login**\n\nSign in with the default superadmin and **change the password immediately**:\n\n- Email: `admin@windmill.dev`\n- Password: `changeme`\n\nChange it under **Settings → Users**. Then create your first workspace and invite users (or wire up\nSSO / OAuth in the instance settings). The default credentials are fixed by Windmill on first boot\nand cannot be pre-seeded, so changing them is your first task.\n\n**What this package runs**\n\nA single container with Windmill running as a dedicated API/UI server process plus one or more worker\nprocesses (the same server/worker split Windmill runs in production, co-located here), a **bundled\nPostgreSQL 16**, and nginx — all managed by supervisor. The number of worker processes scales with the\nmemory you allocate to the app. Everything durable (the database, dependency caches) lives under\n`/app/data` and is included in Cloudron backups.\n\n**Languages**: Python, TypeScript (Deno/Bun), Go, Bash and SQL work out of the box. The first job in\na language may take a little longer while its runtime/dependencies are fetched and cached.\n\n### Backups and restores — please read once\n\nYour workflows, scripts, jobs and settings all live in the bundled PostgreSQL, and they are fully\nbacked up: at backup time the app writes a consistent logical dump of the database into the backed-up\nfolder, rather than file-copying a live data directory (which would risk a torn copy).\n\n**A restore rolls the database back** (from package 1.4.0; earlier versions kept the current database,\nso only a clone rolled back). Restoring in place moves the current database aside to\n`/app/pgdata/quarantine-<time>`, kept for 30 days, and rebuilds from the backup's dump. The rebuild is\nchecked before the app starts: if it fails, the current database is put back and the restore reports\nan error, so you never end up on a half-restored database. A clone from a backup also works, as before.\n\n**Security posture — important**\n\nCloudron runs apps unprivileged with a read-only root filesystem. Therefore Windmill's **nsjail /\nPID-namespace sandboxing and Docker-based \"container step\" jobs are not available**. Native jobs run\nwithin the app's own trust boundary. This is the standard single-tenant, **trusted-author** posture\n— **do not** use it to run untrusted or multi-tenant code.\n\n**Email**: outgoing mail is wired to the Cloudron mail addon automatically. You can override SMTP in\nWindmill's instance settings if you prefer.\n\n**Users, login and SSO**\n\nThe login page shows **email/password only** by design — there are no SSO buttons until you configure\nan OAuth/OIDC provider, and there is no public self-signup because Windmill is **invite-only** by\ndefault. This is expected, not a fault.\n\n- **Add users**: as the superadmin, go to the instance settings → Users (or add members inside a\n  workspace). Optionally enable self-registration / an auto-invite email domain in the instance\n  settings.\n- **Enable SSO**: configure an OAuth/OIDC provider in Windmill's instance settings (Settings → SSO/\n  OAuth). Windmill works with Keycloak, Authelia, Google, GitHub, etc. — create a client in your IdP\n  and paste the client id/secret/issuer. (Automatic wiring of the Cloudron `oidc` addon is a planned\n  follow-up; for now configure the provider directly.)\n- **Avoid lockout**: create a **second superadmin** so a single lost password isn't a lockout. As a\n  last resort, the superadmin password can be reset from the database via `cloudron exec`.\n\n**Memory**: this app bundles its own PostgreSQL alongside the Windmill server and its worker\nprocesses, all under one memory limit. Keep it at **3 GB or more** (2 GB floor); an out-of-memory\nevent would take the database down with the app. **Raising the memory limit in the dashboard\n(Resources) automatically adds worker processes** (more memory → more parallel jobs), leaving the\ndatabase its headroom — so it's the single knob for capacity. Advanced operators can pin the count\nwith the `WINDMILL_WORKER_COUNT` environment variable.\n\n**Webhooks / base URL**: Windmill generates webhook URLs from its base URL, set to this app's origin.\nIf you change the app's domain, update the base URL in Windmill's instance settings.\n",
+                "documentationUrl": "https://www.windmill.dev/docs/intro",
+                "website": "https://www.windmill.dev",
+                "contactEmail": "orcvole@users.noreply.github.com",
+                "packagerName": "OrcVole",
+                "packagerUrl": "https://github.com/OrcVole/windmill-cloudron",
+                "minBoxVersion": "9.1.0",
+                "iconUrl": "https://raw.githubusercontent.com/OrcVole/windmill-cloudron/main/logo.png",
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/OrcVole/windmill-cloudron/main/screenshots/flow-builder.png",
+                    "https://raw.githubusercontent.com/OrcVole/windmill-cloudron/main/screenshots/script-editor.png"
+                ],
+                "checklist": {
+                    "changeAdminPassword": {
+                        "message": "Log in with admin@windmill.dev / changeme and immediately change the superadmin password (Settings → Users)."
+                    }
+                },
+                "dockerImage": "ghcr.io/orcvole/windmill-cloudron@sha256:ddb53f2aea9c50cc0d5200e5da906206547be7cd3651db09cc63368a5f4836fd"
+            },
+            "creationDate": "Sat, 28 Nov 2026 19:13:26 GMT",
+            "ts": 1795893206000,
+            "publishState": "published"
         }
     }
 }

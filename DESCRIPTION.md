@@ -1,4 +1,4 @@
-<upstream>1.875.0</upstream>
+<upstream>1.888.0</upstream>
 
 ## Windmill
 
