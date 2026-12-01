@@ -4,15 +4,15 @@
 # runtimes are COPY'd, unmodified, from the official CE image. PostgreSQL is bundled (the Cloudron
 # postgresql addon cannot grant Windmill the superuser/BYPASSRLS it requires — see docs/decisions/0003).
 
-ARG WINDMILL_VERSION=1.888.0
+ARG WINDMILL_VERSION=1.893.0
 
 # --- source of the unmodified upstream binary + runtimes ---
-FROM ghcr.io/windmill-labs/windmill:1.888.0@sha256:70a06582093559443326ef5efb8939c8d99d76841dbb294424fc81db5a99a8f7 AS windmill
+FROM ghcr.io/windmill-labs/windmill:1.893.0@sha256:54ec2f2edbb858c3afb074904df6ec7d4b5f05aaef8f35e7502ae09ddb838f0f AS windmill
 # Deno, DEPRECATED: from 1.837 upstream ships it only in the full image (#11648) and no longer offers it
 # for new scripts, and the Deno runtime itself ends development around October 2027 (announced
 # 2026-10-09). Kept, at the same 2.2.1 as before, so existing installs' Deno scripts keep running
 # after this update. Remove in a later release, announced ahead, once users have moved to Bun.
-FROM ghcr.io/windmill-labs/windmill-full:1.888.0@sha256:d51f8f5815745bdf99387a76b36019116c5215dbb0addddac1fcb0df6fef6bc5 AS windmill-full
+FROM ghcr.io/windmill-labs/windmill-full:1.893.0@sha256:4460fe841e974e97f46a48e0eb777ddf515a3ecbaab49cc7178d8138eac72649 AS windmill-full
 
 # --- the Cloudron app image ---
 FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
