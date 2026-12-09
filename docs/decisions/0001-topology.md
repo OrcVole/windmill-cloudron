@@ -54,5 +54,10 @@ is a configuration upstream actually supports.
   posture the in-process worker did — [0005](0005-security-sandboxing.md) still holds per process.
 - The separate `windmill-extra` image (LSP/multiplayer/debugger) is still **not** included in v1 — a
   second container in upstream's compose, not required for the core platform.
-- The ~60 s Cloudron proxy cut still applies to long synchronous HTTP job calls; nginx sets long
-  proxy timeouts and Windmill jobs should be invoked async/streamed for long runs.
+- ~~The ~60 s Cloudron proxy cut still applies to long synchronous HTTP job calls; nginx sets long
+  proxy timeouts and Windmill jobs should be invoked async/streamed for long runs.~~
+  CORRECTED 2026-12-09 (field guide #315): there is no 60-second cut in the platform proxy, which reads
+  for up to 3500 seconds (`proxy_read_timeout`). A cut at about 60 seconds on a long synchronous job call
+  is the caller's own client timeout, or a proxy of its own on nginx's 60 second default. This package's
+  nginx sets long proxy timeouts. Raise the client's timeout; invoking long jobs asynchronously or streaming
+  is still good practice, because many clients time out on their own.

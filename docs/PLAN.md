@@ -58,7 +58,9 @@ Refined from the foundation brief after Phase 0 ground-truthing. Effort tags per
 
 ### Phase 8 — hardening — **max**
 
-- Walk field guide §11 + Cloudron skills checklist; resource limits; ~60 s proxy-timeout mitigation;
+- Walk field guide §11 + Cloudron skills checklist; resource limits; ~~the 60 s proxy-timeout mitigation~~
+  (CORRECTED 2026-12-09, field guide #315: the platform proxy reads for up to 3500 s, so a cut at about 60 s
+  is the caller's own client timeout; nothing to mitigate in the package);
   cookie/CORS/`BASE_URL` correctness.
 
 ### Phase 9 — release — **high**

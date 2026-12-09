@@ -51,13 +51,16 @@ echo "    /health 200 (no auth) OK  [liveness — served by nginx before the bac
 echo "==> smoke: waiting for Windmill readiness (/api/version) — migrations run first"
 ready=
 for _ in $(seq 1 60); do
-  # expected version comes from the MANIFEST, never hardcoded: a pinned '1.741.0' here outlived
-  # two upstream bumps and made the suite red-on-healthy, unnoticed because unrun (2026-08-03)
-  if curl -fsS "${BASE}/api/version" 2>/dev/null | grep -qF "${_g_want}"; then ready=1; break; fi
+  # Upstream 1.896.0 and later answer a signed-out /api/version with the edition only ("CE" or "EE"),
+  # and the exact version only to a signed-in caller, so readiness is "an edition answers" and the
+  # version itself is asserted after login below. The expected version still comes from the MANIFEST,
+  # never hardcoded: a pinned '1.741.0' here outlived two upstream bumps and made the suite
+  # red-on-healthy, unnoticed because unrun (2026-08-03)
+  if curl -fsS "${BASE}/api/version" 2>/dev/null | grep -qxE 'CE|EE'; then ready=1; break; fi
   sleep 2
 done
-[ -n "$ready" ] || fail "/api/version never reported ${_g_want} (backend not ready)"
-echo "    /api/version reports ${_g_want} OK"
+[ -n "$ready" ] || fail "/api/version never answered with an edition (backend not ready)"
+echo "    /api/version answers (signed-out: edition only) OK"
 
 [ "$(curl -fsS -o /dev/null -w '%{http_code}' "${BASE}/" 2>/dev/null)" = "200" ] || fail "/ did not return 200"
 echo "    / (frontend) 200 OK"
@@ -69,6 +72,11 @@ TOKEN="$(curl -fsS -X POST "${BASE}/api/auth/login" -H 'Content-Type: applicatio
 curl -fsS "${BASE}/api/users/whoami" -H "Authorization: Bearer ${TOKEN}" 2>/dev/null \
   | grep -q '"super_admin":true' || fail "whoami did not confirm super_admin"
 echo "    login + whoami(super_admin) OK"
+
+# The version is now shown only to a signed-in caller (upstream 1.896.0, #12913 for scoped and job tokens).
+curl -fsS "${BASE}/api/version" -H "Authorization: Bearer ${TOKEN}" 2>/dev/null | grep -qF "${_g_want}" \
+  || fail "signed-in /api/version did not report ${_g_want}"
+echo "    signed-in /api/version reports ${_g_want} OK"
 
 # A worker that crash-loops still shows up as a process between restarts, and every check above
 # passes without one. Running a job is the only proof the worker path works; the answer is computed

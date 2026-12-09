@@ -6,8 +6,8 @@
   "description": "file://DESCRIPTION.md",
   "changelog": "file://CHANGELOG",
   "icon": "file://logo.png",
-  "version": "1.4.6",
-  "upstreamVersion": "1.893.0",
+  "version": "1.4.7",
+  "upstreamVersion": "1.904.1",
   "tags": [
     "automation",
     "workflow",
@@ -48,5 +48,5 @@
       "message": "Log in with admin@windmill.dev / changeme and immediately change the superadmin password (Settings \u2192 Users)."
     }
   },
-  "dockerImage": "ghcr.io/orcvole/windmill-cloudron@sha256:dfdd1c036dda9df3c396f1b4145cab89de819d4d269b48963214a7f1eeab3094"
+  "dockerImage": "ghcr.io/orcvole/windmill-cloudron@sha256:1ce9d94933471e7d9e05491ec945171f195245c7c8446412a290cff5dae99bcc"
 }
