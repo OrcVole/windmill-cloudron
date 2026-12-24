@@ -36,7 +36,7 @@ echo "==> smoke: starting ${IMAGE} Cloudron-style"
   -e CLOUDRON_APP_ORIGIN=https://windmill.smoke.local \
   -e CLOUDRON_APP_DOMAIN=windmill.smoke.local \
   -v "$VOL":/app/data -v "$PGVOL":/app/pgdata -p ${PORT}:8000 \
-  --read-only --tmpfs /run --tmpfs /tmp --shm-size=512m \
+  --read-only --tmpfs /run:exec --tmpfs /tmp:exec --shm-size=512m \
   "$IMAGE" >/dev/null
 
 echo "==> smoke: waiting for /health"
@@ -88,6 +88,16 @@ JOB="$(curl -fsS -m 180 -X POST "${BASE}/api/w/admins/jobs/run_wait_result/previ
   -d '{"content":"echo \"smoke-$((6*7))\"","language":"bash","args":{}}' 2>/dev/null || true)"
 echo "$JOB" | grep -q 'smoke-42' || fail "a bash job did not complete through a worker (got: ${JOB:0:200})"
 echo "    bash job computed by a worker OK"
+
+# Cloudron deletes files older than 10 days from a running app's /tmp (cleanupTmpVolume in its janitor.js). Windmill's
+# default working directory is there, so the installed Python lost files and every Python job failed. Added 2026-12-24.
+echo "==> smoke: Python jobs survive Cloudron's /tmp clean-up"
+pyjob() { curl -fsS -m 240 -X POST "${BASE}/api/w/admins/jobs/run_wait_result/preview" -H "Authorization: Bearer ${TOKEN}" \
+  -H 'Content-Type: application/json' -d "{\"content\":\"import json, decimal\\ndef main():\\n    return 'py-' + str(6*$1)\",\"language\":\"python3\",\"args\":{}}" 2>&1 || true; }
+OUT="$(pyjob 7)"; grep -q 'py-42' <<<"$OUT" || fail "a Python job did not run before the clean-up (got: ${OUT:0:300})"
+"$ENGINE" exec "$NAME" sh -c "find /tmp /run/windmill -type f -exec touch -d '11 days ago' {} + ; find /tmp -type f -mtime +10 -exec rm -rf {} +"
+OUT="$(pyjob 8)"; grep -q 'py-48' <<<"$OUT" || fail "Python jobs break after Cloudron's /tmp clean-up (got: ${OUT:0:300})"
+echo "    a Python job runs before and after the clean-up OK"
 
 echo "==> smoke: server + worker process split (not standalone)"
 WM_PROCS="$("$ENGINE" exec "$NAME" sh -c 'ps -C windmill -o pid= 2>/dev/null | wc -l' | tr -d '[:space:]')"

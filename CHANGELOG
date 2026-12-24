@@ -1,3 +1,11 @@
+[1.4.9]
+
+- Fixed: every Python job could start failing when the app had run for more than about ten days without a restart. Cloudron deletes files older than 10 days from an app's `/tmp`, and Windmill kept its Python there. Windmill's working files now live in `/run/windmill/work`, which is not cleaned. Other languages kept their caches in the same place and are covered too.
+- Upstream Windmill 1.918.0 to 1.919.1. No database migrations.
+- Changed upstream: the role setting for MCP now covers only Windmill's own MCP; other MCP servers follow their own sharing (#13388, #13389). Background runs of a user who has been disabled on the instance stop (#13381).
+- Also upstream: a try/catch step for flows (#13391); sandboxed apps may use file pickers, notifications, camera and microphone (#13398, #13399); fixes for flow deadlocks across tags (#13392), date and time arguments (#13385) and pruning of script versions (#13383).
+- Still true from 1.4.5: DuckDB jobs and building raw apps from source fail (`node` is not found), and Cloudron 10.2.0 and newer refuse requests over 100 MiB for this app.
+
 [1.4.8]
 
 - Base image cloudron/base 6.0.3.

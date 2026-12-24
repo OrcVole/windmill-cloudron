@@ -34,7 +34,13 @@ bundled PG and also lives under `/app/data`.
 /app/data/cache/{rustup,cargo,npm}
 ```
 
-The runtime caches are regenerable but kept under `/app/data` so dependency installs survive
+**Corrected 24 December 2026 (package 1.4.9):** Windmill does not use the cache folders above; it keeps its runtimes,
+dependency caches and job folders under `WINDMILL_DIR`, `/tmp/windmill` by default. Cloudron deletes files older than
+10 days from `/tmp` (`cleanupTmpVolume` in the platform's `janitor.js`), which broke the installed Python after about
+ten days without a restart. The package now sets `WINDMILL_DIR=/run/windmill/work`: same lifetime, not backed up, not
+cleaned. The first job in each language after an update downloads its runtime again, as before.
+
+As first decided: the runtime caches are regenerable but kept under `/app/data` so dependency installs survive
 restarts/updates and do not re-download (field guide §7.3). They do inflate backup size — documented.
 
 ## Every-boot discipline

@@ -9,7 +9,7 @@ set -euo pipefail
 # State:
 #   /app/pgdata        — PostgreSQL data dir (a Cloudron persistentDir: survives updates, is
 #                        EXCLUDED from the filesystem backup; backed up logically via backup.sh).
-#   /app/data          — secrets, dependency caches, and the logical PG dump (backed up).
+#   /app/data          — secrets and the logical PG dump (backed up).
 # See docs/decisions/0003-bundled-postgres.md.
 # ==========================================================================================
 
@@ -35,8 +35,14 @@ mkdir -p \
   "${DATA}/cache/uv" "${DATA}/cache/py_runtime" "${DATA}/cache/go" "${DATA}/cache/gopath" \
   "${DATA}/cache/deno" "${DATA}/cache/bun" "${DATA}/cache/rustup" "${DATA}/cache/cargo" \
   "${DATA}/cache/npm" "${DATA}/logs"
+# Windmill's working directory: job folders, logs and every language runtime and dependency cache. Its default is
+# /tmp/windmill, but Cloudron deletes files older than 10 days from an app's /tmp while the app runs. That took
+# files out of the installed Python and every Python job failed until a restart. /run has the same lifetime as /tmp
+# and is not backed up either, but is not cleaned.
+export WINDMILL_DIR=/run/windmill/work
+mkdir -p "${WINDMILL_DIR}"
 mkdir -p /run/nginx/body /run/nginx/proxy /run/nginx/fastcgi /run/nginx/scgi /run/nginx/uwsgi
-chown -R cloudron:cloudron "${DATA}" "${PGROOT}" /run/nginx
+chown -R cloudron:cloudron "${DATA}" "${PGROOT}" /run/nginx "${WINDMILL_DIR}"
 chmod 0700 "${SECRETS_DIR}" "${PGROOT}"
 
 # ------------------------------------------------------------------------------------------
@@ -132,7 +138,7 @@ gosu cloudron:cloudron "${PG_BIN}/pg_ctl" -D "${PGDATA}" -w -t 60 -m fast stop
 echo "==> [start] PostgreSQL bootstrap complete"
 
 # ------------------------------------------------------------------------------------------
-# 4. Windmill runtime environment (mapped from Cloudron every boot; caches under /app/data).
+# 4. Windmill runtime environment (mapped from Cloudron every boot; caches under WINDMILL_DIR, section 1).
 # ------------------------------------------------------------------------------------------
 export DATABASE_URL="postgres://windmill:${WINDMILL_DB_PASSWORD}@127.0.0.1:5432/windmill?sslmode=disable"
 # MODE and PORT are set PER PROCESS in the supervisor units (server vs worker), never globally:
